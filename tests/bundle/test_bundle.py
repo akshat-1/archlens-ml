@@ -7,7 +7,7 @@ import json
 import zipfile
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import local_client
 
 from archlens.analyzers.tier1_ast.analyze import analyze_tier1
 from archlens.bundle import BundleError, read_bundle, scrub_paths, snapshot_sources, write_bundle
@@ -23,7 +23,7 @@ def test_view_loads_every_tier_without_torch_or_repo(examples, tmp_path):
     bundle.write_bytes((examples / "mini_dit.archlens").read_bytes())  # no repo next to it
     state = AppState({}, read_only=True)
     p = add_bundle(state, bundle, tmp_path / "x")
-    c = TestClient(create_app(state))
+    c = local_client(create_app(state))
     ir = c.get(f"/api/projects/{p.id}/ir").json()
     assert ir["active_tiers"] == [1, 2, 3, 4]
     nodes = {n["id"]: n for n in ir["nodes"]}

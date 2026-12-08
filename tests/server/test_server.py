@@ -1,7 +1,7 @@
 import shutil
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import local_client
 
 from archlens.server import create_app, make_state
 
@@ -18,7 +18,7 @@ def repo(tmp_path, examples):
 @pytest.fixture
 def client(repo, examples):
     state = make_state([repo, examples / "buggy_cnn"], tier="1")
-    return TestClient(create_app(state))
+    return local_client(create_app(state))
 
 
 def test_meta_and_projects(client):
@@ -67,7 +67,7 @@ def test_layout_overrides_affect_export(client, repo):
 
 
 def test_read_only_blocks_writes(examples):
-    c = TestClient(create_app(make_state([examples / "mini_dit"], read_only=True)))
+    c = local_client(create_app(make_state([examples / "mini_dit"], read_only=True)))
     r = c.put("/api/projects/mini-dit/layout-overrides", json={"version": 1, "labels": {}, "hidden": [], "settings": {}})
     assert r.status_code == 403
 
@@ -132,7 +132,7 @@ def test_palette_and_roofline_need_tier2(client):
 
 
 def test_read_only_blocks_edits(examples):
-    c = TestClient(create_app(make_state([examples / "mini_dit"], tier="1", read_only=True)))
+    c = local_client(create_app(make_state([examples / "mini_dit"], tier="1", read_only=True)))
     ir = c.get("/api/projects/mini-dit/ir").json()
     patch = {"base_repo_hash": ir["repo_hash"],
              "operations": [{"op": "UPDATE_PARAM", "node_id": "blocks.0.norm1", "param": "eps", "value": 1e-5}]}
@@ -211,7 +211,7 @@ def test_open_model_browse_inspect_and_add(client, tmp_path):
 
 
 def test_open_model_disabled_when_read_only(examples, tmp_path):
-    c = TestClient(create_app(make_state([examples / "mini_dit"], tier="1", read_only=True)))
+    c = local_client(create_app(make_state([examples / "mini_dit"], tier="1", read_only=True)))
     assert c.get("/api/fs/browse").status_code == 403
     assert c.post("/api/projects", json={"path": str(tmp_path)}).status_code == 403
 
@@ -226,7 +226,7 @@ def cnn_client(tmp_path, examples, monkeypatch):
     _sh.copytree(examples / "buggy_cnn", repo)
     _sh.copy(examples / "micro_weights.safetensors", repo / "ckpt.safetensors")
     state = make_state([repo], tier="1")  # no torch env: the weights job uses the header-only path
-    return TestClient(create_app(state)), state
+    return local_client(create_app(state)), state
 
 
 def test_weights_job_lite_remap_and_sse(cnn_client):
@@ -263,5 +263,5 @@ def test_job_validation_and_errors(cnn_client, examples):
     assert c.post("/api/jobs/job-9999/cancel").status_code == 404
     assert c.get("/api/fs/browse", params={"path": str(examples), "kind": "weights"}).json()["entries"][-1]["name"] \
         == "micro_weights.safetensors"
-    ro = TestClient(create_app(make_state([examples / "mini_dit"], tier="1", read_only=True)))
+    ro = local_client(create_app(make_state([examples / "mini_dit"], tier="1", read_only=True)))
     assert ro.post("/api/projects/mini-dit/jobs", json={"kind": "weights", "params": {}}).status_code == 403

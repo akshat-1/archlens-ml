@@ -6,12 +6,14 @@ import ast
 import hashlib
 import subprocess
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -228,9 +230,46 @@ def _git(root: Path, *args: str) -> str | None:
     return r.stdout if r.returncode == 0 else None
 
 
-def create_app(state: AppState) -> FastAPI:
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+WRITE_HEADER = "X-ArchLens"  # sent by the dashboard on every state-changing request
+
+
+def _hostname(netloc: str) -> str:
+    """'localhost:8765' -> 'localhost', '[::1]:8765' -> '::1'."""
+    try:
+        return (urlsplit(f"//{netloc}").hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def create_app(state: AppState, allowed_hosts: Iterable[str] | None = LOCAL_HOSTS) -> FastAPI:
+    """The dashboard API. It reads and writes the user's files and starts workers that run repo code,
+    so it only answers this machine:
+
+    - the Host header must name an allowed host (stops DNS rebinding: a web page whose own domain
+      resolves to 127.0.0.1); ``allowed_hosts=None`` turns this off (``--host 0.0.0.0``);
+    - state-changing requests must carry the ``X-ArchLens`` header and must not come from a foreign
+      Origin. A browser can't add that header to a cross-site request without a CORS preflight,
+      which this server never approves, so other web pages can't make the dashboard act.
+    """
     app = FastAPI(title="ArchLens", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.archlens = state
+    hosts = None if allowed_hosts is None else {h.lower().strip("[]") for h in allowed_hosts}
+
+    @app.middleware("http")
+    async def only_this_machine(request: Request, call_next: Any) -> Response:
+        if hosts is not None and _hostname(request.headers.get("host", "")) not in hosts:
+            return JSONResponse({"detail": "ArchLens only answers requests addressed to this machine "
+                                           "(unexpected Host header)."}, status_code=400)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("origin")
+            foreign = (origin is not None and hosts is not None
+                       and _hostname(urlsplit(origin).netloc) not in hosts)
+            if foreign or request.headers.get("sec-fetch-site") == "cross-site" \
+                    or request.headers.get(WRITE_HEADER) != "1":
+                return JSONResponse({"detail": "Refused: changes can only be made from the ArchLens "
+                                               "dashboard itself."}, status_code=403)
+        return await call_next(request)
 
     @app.get("/api/meta")
     def meta() -> dict[str, Any]:
@@ -712,7 +751,13 @@ def serve(state: AppState, host: str = "127.0.0.1", port: int = 8765, open_brows
 
     import uvicorn
 
-    app = create_app(state)
+    if host in ("0.0.0.0", "::"):
+        allowed: tuple[str, ...] | None = None  # reachable from the network by the user's choice
+        print("warning: serving on all interfaces; anyone who can reach this port can read the repo "
+              "and start analyses. Prefer the default 127.0.0.1 with an SSH tunnel.")
+    else:
+        allowed = (*LOCAL_HOSTS, host)
+    app = create_app(state, allowed)
     url = f"http://{host}:{port}/"
     if open_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

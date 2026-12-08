@@ -10,6 +10,11 @@ All notable changes to ArchLens are recorded here. The format follows
 - `CONTRIBUTING.md`, `SECURITY.md`, issue and pull-request templates.
 - Static report sites (`archlens view --static`) carry link-preview (Open Graph) tags.
 
+### Security
+- The local dashboard only answers requests addressed to this machine (blocks DNS rebinding), and
+  only accepts changes (edits, jobs, project opening) from the dashboard itself (blocks cross-site
+  requests). `--host 0.0.0.0` prints a warning. See `SECURITY.md`.
+
 ### Changed
 - README leads with the one-line PyPI install; building from source moved to a contributors section.
 - Development milestones (M1–M6) are no longer labelled like version numbers.

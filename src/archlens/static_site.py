@@ -31,7 +31,7 @@ class StaticExportError(RuntimeError):
 
 
 def _routes(state: AppState) -> dict[tuple[str, str], Any]:
-    app = create_app(state)
+    app = create_app(state, allowed_hosts=None)  # endpoints are called directly, not over HTTP
     return {(m, r.path): r.endpoint for r in app.routes if isinstance(r, APIRoute) for m in r.methods}
 
 

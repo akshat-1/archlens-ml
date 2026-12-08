@@ -80,6 +80,16 @@ How ArchLens works, why it is built this way, and where it is known to be wrong.
   5. A diff preview.
 - The repo is written only after all of them pass. Every edit can be undone (`editor/history.py`).
 
+## The local server
+
+The dashboard is a FastAPI app bound to `127.0.0.1`. It reads the repo, writes edits and starts
+workers, so a middleware in `server.py` (`create_app`) limits who can use it. Requests must be
+addressed to `localhost`/`127.0.0.1`/`::1`, which defeats DNS rebinding. State-changing requests
+must also carry the `X-ArchLens` header and no foreign Origin. A browser can't send that header
+cross-site without a CORS preflight, which is never approved, so other web pages can't make the
+dashboard act. The frontend adds the header in `frontend/src/localApi.ts`. Details:
+[`SECURITY.md`](../SECURITY.md).
+
 ## Known false positives and limits
 
 These come from running the lints on 16 popular repos (nanoGPT, minGPT, DiT, MAE, DINO, DETR,

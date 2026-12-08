@@ -47,3 +47,11 @@ def torch_python() -> str:
     if py is None:
         pytest.skip("no torch worker interpreter (set ARCHLENS_TEST_WORKER_PYTHON)")
     return py
+
+
+def local_client(app):
+    """A test client that talks to the app the way the dashboard does: addressed to localhost,
+    with the header the server requires on state-changing requests."""
+    from fastapi.testclient import TestClient
+
+    return TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-ArchLens": "1"})

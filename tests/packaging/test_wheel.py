@@ -70,7 +70,8 @@ def test_wheel_installs_and_demo_serves_dashboard(tmp_path):
         patch = {"base_repo_hash": ir["repo_hash"], "operations": [
             {"op": "UPDATE_PARAM", "node_id": "blocks.0.norm1", "param": "eps", "value": 1e-5}]}
         req = urllib.request.Request(base + "/api/projects/mini-dit/edit/verify?quick=true",
-                                     data=json.dumps(patch).encode(), headers={"Content-Type": "application/json"})
+                                     data=json.dumps(patch).encode(),
+                                     headers={"Content-Type": "application/json", "X-ArchLens": "1"})
         rep = json.loads(urllib.request.urlopen(req, timeout=30).read())["report"]
         assert rep["ok"] and "eps=1e-5" in rep["diffs"][0]["unified_diff"]
     finally:
