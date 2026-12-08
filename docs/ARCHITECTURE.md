@@ -1,7 +1,6 @@
 # ArchLens architecture
 
-> **Draft fact sheet: rewrite in your own words before publishing.** Each section lists the facts
-> and the reasons behind each choice. The wording is deliberately plain so that you can replace it.
+How ArchLens works, why it is built this way, and where it is known to be wrong.
 
 ## The four tiers
 
@@ -110,10 +109,11 @@ denoising-diffusion-pytorch, pytorch/examples) and reading every finding.
 
 ## How this was built
 
-> *Rewrite in your own words.* Suggested facts:
-> - Designed and directed by the author, who made the design decisions: the tiers, the frozen IR,
->   the worker isolation and the verification gate.
-> - Much of the implementation and tests was written with an AI coding assistant (Claude Code),
->   working milestone by milestone. Every change was reviewed and tested against real models.
-> - Accuracy claims are checked against PyTorch, torchinfo and fvcore (`docs/VALIDATION.md`), and
->   the lints against open-source repos (above).
+ArchLens was designed and directed by its author, who made the architectural decisions: the four
+tiers, the frozen IR, worker isolation and the verification gate for edits. Much of the
+implementation and the tests was written with an AI coding assistant (Claude Code), milestone by
+milestone; every change was reviewed and tested against real models before it was merged.
+
+Claims are checked rather than assumed: parameter and FLOP counts against PyTorch, torchinfo and
+fvcore ([`docs/VALIDATION.md`](VALIDATION.md)), and the lints against the open-source repos listed
+above.

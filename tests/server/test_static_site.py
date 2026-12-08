@@ -33,6 +33,15 @@ def test_static_export_answers_every_read_only_view(tmp_path):
     assert (d / "export" / "macro-neurips_pastel-sans-TB-0-0.svg").read_bytes().lstrip().startswith(b"<")
     assert json.loads((d / "results" / "weights.json").read_text(encoding="utf-8"))["summary"]
 
+    # link previews: a real title, description and (with --site-url) an absolute image URL
+    export_static(state, out, site_url="https://example.org/report/")
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert "<title>MiniDiT · ArchLens report</title>" in index
+    assert 'property="og:title"' in index and 'name="description"' in index
+    if (out / "preview.png").is_file():  # needs the optional renderer (archlens-ml[png])
+        assert (out / "preview.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+        assert 'content="https://example.org/report/preview.png"' in index
+
     (tmp_path / "other").mkdir()
     (tmp_path / "other" / "keep.txt").write_text("x")
     with pytest.raises(StaticExportError):  # never overwrite a folder that isn't an earlier export

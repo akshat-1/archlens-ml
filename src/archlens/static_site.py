@@ -7,6 +7,8 @@ hosted anywhere that serves files, GitHub Pages included, at any sub-path.
 
 from __future__ import annotations
 
+import base64
+import html
 import inspect
 import itertools
 import json
@@ -66,13 +68,71 @@ def safe_name(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", s)
 
 
+def _human(n: float | None) -> str | None:
+    if not n:
+        return None
+    for div, unit in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if n >= div:
+            return f"{n / div:.3g}{unit}"
+    return f"{n:g}"
+
+
+def _preview_card(name: str, facts: list[str], figure_svg: str | None) -> str:
+    """A 1200x627 link-preview card (Open Graph size): model name, key numbers, the macro figure."""
+    fig = ""
+    if figure_svg:
+        unitless = re.sub(r'(width|height)="([0-9.]+)pt"', r'\1="\2"', figure_svg, count=2)
+        data = base64.b64encode(unitless.encode("utf-8")).decode("ascii")
+        fig = (f'<rect x="40" y="200" width="1120" height="387" rx="14" fill="#fff" stroke="#e2e6ee"/>'
+               f'<image x="60" y="215" width="1080" height="357" preserveAspectRatio="xMidYMid meet" '
+               f'href="data:image/svg+xml;base64,{data}"/>')
+    line = html.escape("  ·  ".join(facts))
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627" '
+        'font-family="Helvetica, Arial, \'Liberation Sans\', sans-serif">'
+        '<rect width="1200" height="627" fill="#f5f7fb"/>'
+        '<text x="48" y="78" font-size="26" fill="#4f46e5" font-weight="700">ArchLens report</text>'
+        f'<text x="48" y="132" font-size="46" fill="#111827" font-weight="700">{html.escape(name)}</text>'
+        f'<text x="48" y="176" font-size="24" fill="#4b5563">{line}</text>'
+        f"{fig}</svg>"
+    )
+
+
+def _png(svg: str) -> bytes | None:
+    try:
+        import resvg_py
+    except ImportError:  # optional extra: archlens-ml[png]
+        return None
+    return bytes(resvg_py.svg_to_bytes(svg_string=svg, background="white"))
+
+
+def _head_tags(title: str, description: str, image: str | None, url: str | None) -> str:
+    e = html.escape
+    tags = [f'<meta name="description" content="{e(description)}">',
+            '<meta property="og:type" content="website">',
+            f'<meta property="og:title" content="{e(title)}">',
+            f'<meta property="og:description" content="{e(description)}">',
+            '<meta name="twitter:card" content="summary_large_image">']
+    if url:
+        tags.append(f'<meta property="og:url" content="{e(url)}">')
+    if image:
+        tags += [f'<meta property="og:image" content="{e(image)}">',
+                 '<meta property="og:image:width" content="1200">',
+                 '<meta property="og:image:height" content="627">']
+    return "\n    ".join(tags)
+
+
 def _call(fn: Any, **kw: Any) -> Any:
     accepted = inspect.signature(fn).parameters
     return fn(**{k: v for k, v in kw.items() if k in accepted})
 
 
-def export_static(state: AppState, out: Path, figures: bool = True) -> list[str]:
-    """Write the static site for every project in ``state`` (read-only bundles) to ``out``."""
+def export_static(state: AppState, out: Path, figures: bool = True, site_url: str | None = None) -> list[str]:
+    """Write the static site for every project in ``state`` (read-only bundles) to ``out``.
+
+    ``site_url`` (where the site will be hosted) makes the link-preview image URL absolute, which
+    LinkedIn, Slack and X need to show it.
+    """
     if not (WEB_DIST / "index.html").is_file():
         raise StaticExportError("the dashboard bundle (web_dist/) is missing: build the frontend first")
     out = Path(out)
@@ -140,4 +200,39 @@ def export_static(state: AppState, out: Path, figures: bool = True) -> list[str]
                 req = ExportRequest(level=level, theme=theme, font=font, direction=direction, show_shapes=shapes)
                 key = "-".join([level, theme, font, direction, "0", "1" if shapes else "0"])
                 _write(d / "export" / f"{key}.svg", exp(pid=pid, req=req).body)
+
+    _link_preview(state, out, r, notes, site_url)
     return notes
+
+
+def _link_preview(state: AppState, out: Path, r: dict, notes: list[str], site_url: str | None) -> None:
+    """Title, description and a preview image, so a shared link to the report isn't blank."""
+    proj = next(iter(state.projects.values()), None)
+    if proj is None:
+        return
+    ir = _plain(r[("GET", "/api/projects/{pid}/ir")](pid=proj.id))
+    mm = ir.get("model_meta") or {}
+    name = mm.get("class_name") or proj.name
+    facts = [f"{p} parameters" for p in [_human(mm.get("total_params"))] if p]
+    facts += [f"{f} FLOPs" for f in [_human(mm.get("total_flops"))] if f]
+    facts.append("Tiers " + "+".join(map(str, ir.get("active_tiers") or [1])))
+    title = f"{name} · ArchLens report"
+    description = (f"Interactive architecture of {name} ({', '.join(facts)}): graph, click-to-source, "
+                   "lints, roofline and figures. Made with ArchLens.")
+    fig = out / "api" / "projects" / proj.id / "export" / "macro-neurips_pastel-sans-LR-0-0.svg"
+    png = _png(_preview_card(name, facts, fig.read_text(encoding="utf-8") if fig.is_file() else None))
+    image = None
+    if png is None:
+        notes.append("no link-preview image (install the optional renderer: pipx inject archlens-ml resvg-py)")
+    else:
+        (out / "preview.png").write_bytes(png)
+        image = (site_url.rstrip("/") + "/preview.png") if site_url else "preview.png"
+        if not site_url:
+            notes.append("pass --site-url so link previews can find the image (they need an absolute URL)")
+    index_path = out / "index.html"
+    index = index_path.read_text(encoding="utf-8")
+    index = re.sub(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>", index, count=1, flags=re.S)
+    index = index.replace("</head>", "    " + _head_tags(title, description, image,
+                                                       site_url.rstrip("/") + "/" if site_url else None)
+                          + "\n  </head>", 1)
+    index_path.write_text(index, encoding="utf-8")

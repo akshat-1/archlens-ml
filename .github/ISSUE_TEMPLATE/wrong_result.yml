@@ -1,0 +1,45 @@
+name: Wrong result on my model
+description: A parameter count, shape, FLOP count, graph or lint is wrong for a real model.
+labels: [wrong-result]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Repository and commit
+      description: Public URL and commit SHA (or attach a minimal file that reproduces it).
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model class
+      placeholder: models/net.py:Transformer
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: archlens inspect . --tier 1 --entry models/net.py:Transformer
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: The correct value and how you know it (e.g. `sum(p.numel() for p in model.parameters())`).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What ArchLens reported
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ArchLens version
+      description: Output of `archlens --version`.
+    validations:
+      required: true

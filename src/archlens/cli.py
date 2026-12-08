@@ -320,6 +320,9 @@ def view(
     static: Annotated[Path | None, typer.Option(
         "--static", help="Instead of serving, write a static website of the report to this folder "
                          "(host it on GitHub Pages or any file server).")] = None,
+    site_url: Annotated[str | None, typer.Option(
+        "--site-url", help="With --static: the URL the site will be hosted at, for link previews "
+                           "(e.g. https://you.github.io/report/).")] = None,
 ) -> None:
     """Open a report bundle in the dashboard (read-only; needs neither the repo nor torch)."""
     import tempfile
@@ -342,7 +345,7 @@ def view(
             from archlens.static_site import StaticExportError, export_static
 
             try:
-                for note in export_static(state, static):
+                for note in export_static(state, static, site_url=site_url):
                     typer.echo(f"note: {note}")
             except StaticExportError as e:
                 typer.echo(f"error: {e}", err=True)

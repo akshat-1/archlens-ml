@@ -111,87 +111,34 @@ Full tables and how to rerun them: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Installation
 
-### Requirements
-
-| | Needed for | Notes |
-|---|---|---|
-| **Python 3.10 – 3.13** | everything | ArchLens' own install is small and torch-free. |
-| **Git** | installing from source, `ci-diff` | |
-| **Node.js 20+** | installing from source only | builds the dashboard once; not needed after installation or for PyPI installs. |
-| A Python **with torch** | Tiers 2–4 (optional) | any existing venv/conda env; ArchLens only runs a small stdlib worker in it. |
-
-> **PyPI:** releases are published as **`archlens-ml`** (the name `archlens` belongs to an unrelated
-> project). Once a release is out, the whole installation is `pipx install archlens-ml` (or
-> `uv tool install archlens-ml`) on every OS, no Node.js needed; the command is still `archlens`.
-> Until then, install from source as below.
-
-The recommended way to install a CLI tool is into its own isolated environment with
-[uv](https://docs.astral.sh/uv/) (`uv tool install`) or [pipx](https://pipx.pypa.io/). Plain
-`pip install .` inside a virtual environment works too.
-
-### Linux
+One line on Linux, macOS and Windows (Python 3.10 – 3.13; no Node.js, no torch):
 
 ```bash
-# 1. tools (Debian/Ubuntu shown; use your distro's package manager otherwise)
-sudo apt install git nodejs npm          # Node 20+; if your distro's is older, use https://nodejs.org
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# 2. get the code and build the dashboard
-git clone https://github.com/akshat-1/archlens-ml.git
-cd archlens-ml
-npm --prefix frontend ci && npm --prefix frontend run build
-
-# 3. install the `archlens` command
-uv tool install .                        # or: pipx install .
-
-# 4. try it
-archlens demo
+pipx install archlens-ml        # or: uv tool install archlens-ml
+archlens demo                   # opens the dashboard on bundled example models
 ```
 
-### macOS
-
-```bash
-# 1. tools (Homebrew)
-brew install git node uv
-
-# 2. get the code and build the dashboard
-git clone https://github.com/akshat-1/archlens-ml.git
-cd archlens-ml
-npm --prefix frontend ci && npm --prefix frontend run build
-
-# 3. install the `archlens` command
-uv tool install .                        # or: pipx install .
-
-# 4. try it
-archlens demo
-```
-
-Works on Apple silicon and Intel Macs. Tier 4 profiles on the Apple GPU (MPS) when your torch build
-supports it.
-
-### Windows
-
-In **PowerShell**:
-
-```powershell
-# 1. tools
-winget install Git.Git OpenJS.NodeJS.LTS astral-sh.uv
-# open a new terminal so the tools are on PATH
-
-# 2. get the code and build the dashboard
-git clone https://github.com/akshat-1/archlens-ml.git
-cd archlens-ml
-npm --prefix frontend ci; npm --prefix frontend run build
-
-# 3. install the `archlens` command
-uv tool install .                        # or: pipx install .
-
-# 4. try it
-archlens demo
-```
+The package is called **`archlens-ml`** on PyPI (the name `archlens` belongs to an unrelated
+project); the command is `archlens`. Don't have pipx or uv? Get [uv](https://docs.astral.sh/uv/)
+(`curl -LsSf https://astral.sh/uv/install.sh | sh`, `brew install uv`, or
+`winget install astral-sh.uv`). Plain `pip install archlens-ml` inside a virtual environment works
+too. Add the `[png]` extra (`pipx install 'archlens-ml[png]'`) for PNG figure export.
 
 If `archlens` is not found after installing, run `uv tool update-shell` (or `pipx ensurepath`) and
-open a new terminal.
+open a new terminal. Tier 4 profiles on the Apple GPU (MPS) when your torch build supports it.
+
+### From source (contributors)
+
+Needs Git and Node.js 20+ (Node builds the dashboard once).
+
+```bash
+git clone https://github.com/akshat-1/archlens-ml.git
+cd archlens-ml
+npm --prefix frontend ci && npm --prefix frontend run build   # PowerShell: use ; instead of &&
+uv tool install .                                             # or: pipx install .
+```
+
+For development (editable install, tests, linters) see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Enable Tiers 2–4 (a torch environment)
 
@@ -391,7 +338,7 @@ archlens analyze path/to/repo --tier 4 --weights runs/ckpt.pt -o report.archlens
 # anywhere else (no repo, no torch)
 archlens view report.archlens
 # or publish it: a static website for GitHub Pages or any file server
-archlens view report.archlens --static site/
+archlens view report.archlens --static site/ --site-url https://you.github.io/report/
 ```
 
 A bundle is a single small zip (the example is 29 KB) with the graph, every tier's results, the

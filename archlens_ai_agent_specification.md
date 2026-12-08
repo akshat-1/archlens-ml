@@ -344,27 +344,27 @@ Follow these rules so development and CI stay fast on any standard laptop:
 
 Implement strictly in vertical slices. Do not begin the next milestone until all exit gates of the current milestone pass cleanly in `pytest`.
 
-### Milestone 1 — Foundation, Onboarding & Tier 1 AST Engine (`v0.1-alpha`)
+### Milestone 1 — Foundation, Onboarding & Tier 1 AST Engine
 
 * **Build:** Project scaffolding (`pyproject.toml`, Pydantic IR + Patch schemas), `archlens init` wizard + TOML config loader + venv scanner, Tier 1 AST graph extractor, Training Recipe extractor, Static ML Linter + Train-vs-Eval Drift Auditor, and bundled `examples/`.
 * **Exit Gate:** `pytest tests/tier1` passes in an environment with **zero `torch` installed**; `archlens init --non-interactive --tier 1` creates valid config; Tier 1 detects every intentional bug in `examples/buggy_cnn/`.
 
-### Milestone 2 — Bundled Dashboard & Paper Export Studio (`v0.1`)
+### Milestone 2 — Bundled Dashboard & Paper Export Studio
 
 * **Build:** FastAPI server + React/React Flow/ELK.js dashboard (Inspect Mode, collapsible $\times N$ blocks, click-to-source, Training Recipe + LR curve, Diagnostics panel), Paper Export Studio (abstraction slider, clutter filter, 3 journal presets, `.archlens.layout.json`, SVG/PDF/PNG/LaTeX `booktabs`), headless `archlens export`, and `archlens demo`.
 * **Exit Gate:** `npm run build` bundles into `src/archlens/web_dist/`; wheel installs in a clean venv with no Node.js and launches `archlens demo`; exported SVG/PDF passes XML/PDF validity checks and crops tightly around the graph.
 
-### Milestone 3 — Isolated Tier 2 Tracing & Bidirectional Edit Page (`v0.2`)
+### Milestone 3 — Isolated Tier 2 Tracing & Bidirectional Edit Page
 
 * **Build:** Subprocess Tier 2 worker (`meta` + `FakeTensorProp`, exact shapes/params/FLOPs, theoretical receptive field & skip verifier, hardware roofline/checkpointing simulator) with graceful Tier 1 fallback; Edit Page UI (Palette, edge-drop splicing, live mismatch highlights, Auto-Propagate, Diff Modal); `LibCST` + `ruamel.yaml` surgical patcher + 5-stage shadow verifier + atomic rollback.
 * **Exit Gate:** Tier 2 unrolls dynamic `nn.ModuleList` loops with 0 MB GPU allocation; broken-env fallback cleanly serves Tier 1; all Edit Page round-trip invariants (comment preservation, shape rejection before write, stale-hash conflict rejection, atomic rollback) pass.
 
-### Milestone 4 — Async Jobs, Tier 3 Weights & Tier 4 Empirical Profiler (`v0.3`)
+### Milestone 4 — Async Jobs, Tier 3 Weights & Tier 4 Empirical Profiler
 
 * **Build:** Async subprocess job queue (SSE progress, cancel/VRAM release, content-addressed cache); Tier 3 weight auditor (`.safetensors` + safe `weights_only=True` `.pt`, key surgery + `remap_state_dict()`, `NaN`/dead channels/outliers, GPU/CPU SVD, multi-checkpoint drift); Tier 4 empirical profiler (latency/VRAM flamegraph, max-batch/checkpointing solver, grad/AMP divergence stress test, fake-quant keep-list, `dynamo.explain`/ONNX dry-run, ERF); graph Color-By heatmaps; optional Empirical Benchmark inside Edit Page Diff Modal.
 * **Exit Gate:** All Tier 3 and Tier 4 workers pass CPU integration tests on micro-models and `examples/micro_weights.safetensors`; cancellation cleanly terminates child PIDs; cache hits return in under 50 ms; unsafe `.pt` pickle files are rejected unless `--allow-unsafe-pickle` is explicitly set.
 
-### Milestone 5 — Remote Cluster Bundles, PR Review Bot & GitHub Release (`v1.0`)
+### Milestone 5 — Remote Cluster Bundles, PR Review Bot & GitHub Release
 
 * **Build:** `archlens analyze` -> portable `.archlens` bundle -> `archlens view`; `archlens ci-diff` GitHub Actions PR Markdown + SVG diff thumbnail; GitHub Actions `ci.yml` & `release.yml`; polished `README.md` with architecture GIF/screenshots generated from `archlens demo`.
 * **Exit Gate:** End-to-end bundle round-trip passes without PyTorch on the viewer side; `ci-diff` emits valid GitHub Markdown on a two-commit fixture repo; full CI workflow passes green on Ubuntu/macOS/Windows runners.

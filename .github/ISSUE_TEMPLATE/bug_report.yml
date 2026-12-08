@@ -1,0 +1,36 @@
+name: Bug report
+description: ArchLens crashed, hung, or the dashboard misbehaved.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the full error message or traceback if there is one.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: archlens inspect path/to/repo --tier 2
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Repository (if public)
+      description: A URL and commit, or a minimal file that reproduces the problem.
+  - type: input
+    id: version
+    attributes:
+      label: ArchLens version
+      description: Output of `archlens --version`.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, Python version, and torch version (for Tiers 2–4)
+    validations:
+      required: true
